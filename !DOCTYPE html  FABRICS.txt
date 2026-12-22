@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabric Library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#292820;font-family:system-ui,sans-serif}header{padding:22px 6%;border-bottom:1px solid #d8d2c8;display:flex;justify-content:space-between;align-items:center}b.brand{font-family:Georgia,serif;font-size:24px}header span,.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#716454}main{max-width:1400px;margin:auto;padding:0 6% 60px}.hero{padding:65px 0 38px;max-width:740px}h1,h2,h3{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(42px,7vw,88px);line-height:1.02;letter-spacing:-.055em;margin:15px 0}p{line-height:1.6}.hero p{color:#625e55;font-size:18px}.controls{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 24px}input,select,button{font:inherit;border:1px solid #ccc4b7;border-radius:8px;padding:11px 15px;background:#fffdf8;color:inherit}input{flex:1;min-width:180px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #916b45;outline-offset:3px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}.card{overflow:hidden;border:1px solid #d8d2c8;background:#fffdf8;border-radius:13px;text-align:left;padding:0;transition:transform .2s}.card:hover{transform:translateY(-3px)}canvas{display:block;width:100%;height:auto}.info{padding:18px}.info h2{font-size:29px;margin:4px 0}.info p{font-size:14px;color:#625e55;margin:7px 0}.tag{display:inline-block;border:1px solid #d8d2c8;border-radius:20px;padding:4px 10px;font-size:12px;margin-top:8px}.count{font-size:13px;color:#716454}dialog{border:1px solid #ccc4b7;border-radius:16px;padding:0;width:min(550px,92vw);max-height:90vh;overflow:auto;background:#fffdf8;color:inherit}dialog::backdrop{background:#24201999}.detail{padding:24px}.detail h2{font-size:38px;margin:0}.close{float:right;padding:5px 12px}dl{display:grid;grid-template-columns:95px 1fr;gap:10px}dt{font-weight:600}dd{margin:0;color:#625e55}footer{padding:20px 6%;border-top:1px solid #d8d2c8;color:#716454;font-size:13px}
+</style>
+</head>
+<body>
+<header><b class="brand">Fabric Library</b><span>Material guide</span></header>
+<main>
+<section class="hero"><div class="eyebrow">The textile collection</div><h1>Explore the feel of fabric.</h1><p>Browse textiles by texture, softness, weight and typical uses. Select a swatch to discover its details.</p></section>
+<div class="controls"><input id="search" type="search" placeholder="Search fabrics or properties" aria-label="Search fabrics"><select id="filter" aria-label="Filter by fibre"><option value="">All fibre types</option><option>Plant</option><option>Animal</option><option>Synthetic</option></select></div>
+<p class="count" id="count" aria-live="polite"></p><section id="grid" class="grid" aria-label="Fabric collection"></section>
+</main>
+<dialog id="modal"><canvas id="large" width="800" height="360"></canvas><div class="detail"><button class="close" id="close" aria-label="Close details">×</button><div class="eyebrow" id="kind"></div><h2 id="name"></h2><p id="desc"></p><dl id="properties"></dl></div></dialog>
+<footer>Illustrated swatches. Feel and properties vary with weave and finish.</footer>
+<script>
+const fabrics=[
+{name:'Cotton',type:'Plant',color:[199,164,126],style:'plain',feel:'Soft, breathable and matte',weight:'Light to medium',texture:'Fine, even weave',uses:'Shirts, bedding, everyday clothing',desc:'A versatile natural fibre with a comfortable, absorbent feel.'},
+{name:'Linen',type:'Plant',color:[180,151,110],style:'linen',feel:'Crisp, cool and slightly rough',weight:'Light to medium',texture:'Visible irregular threads',uses:'Summer clothing, table linens',desc:'A flax-based textile known for breathability and a naturally slubbed surface.'},
+{name:'Silk',type:'Animal',color:[180,113,120],style:'silk',feel:'Smooth, slippery and soft',weight:'Light',texture:'Fine with a lustrous sheen',uses:'Dresses, scarves, linings',desc:'A fine animal fibre prized for its drape and reflective surface.'},
+{name:'Wool',type:'Animal',color:[115,106,96],style:'wool',feel:'Warm, springy and fuzzy',weight:'Medium to heavy',texture:'Soft, slightly hairy surface',uses:'Coats, knitwear, blankets',desc:'A resilient animal fibre that helps trap insulating air.'},
+{name:'Denim',type:'Plant',color:[56,85,116],style:'twill',feel:'Firm, sturdy and textured',weight:'Medium to heavy',texture:'Diagonal twill ridges',uses:'Jeans, jackets, bags',desc:'A durable twill fabric commonly woven from cotton yarns.'},
+{name:'Velvet',type:'Animal',color:[109,54,80],style:'velvet',feel:'Plush, dense and soft',weight:'Medium',texture:'Short upright pile',uses:'Occasion wear, upholstery',desc:'A pile fabric often made with silk or other fibres. This example represents silk velvet.'},
+{name:'Polyester',type:'Synthetic',color:[93,137,135],style:'plain',feel:'Smooth and sometimes slick',weight:'Varies',texture:'Uniform fine weave',uses:'Activewear, curtains, clothing',desc:'A synthetic fibre used in many fabrics, from lightweight knits to durable woven textiles.'},
+{name:'Satin',type:'Synthetic',color:[195,155,87],style:'silk',feel:'Sleek and glossy',weight:'Light to medium',texture:'Smooth, reflective face',uses:'Formalwear, ribbons, linings',desc:'A weave with long yarn floats that create a lustrous face. This example represents polyester satin.'}
+];
+function draw(canvas,f){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,base=f.color;
+ let seed=12345;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+ const im=c.createImageData(w,h),d=im.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=(rand()-.5)*20;
+  if(f.style==='twill')v+=Math.sin((x+y)*.85)*20+Math.cos(x*1.8)*7;
+  else if(f.style==='silk')v+=25*Math.sin(x/w*8+y/h*3)+Math.sin(y*2)*3;
+  else if(f.style==='velvet')v+=(rand()-.5)*35+14*Math.sin(x/w*9+y/h*4);
+  else if(f.style==='wool')v+=Math.sin(x*.45+Math.sin(y*.3)*3)*12+(rand()-.5)*24;
+  else {let s=f.style==='linen'?5:3;v+=Math.sin(x*6.28/s)*10+Math.sin(y*6.28/s)*9;if(f.style==='linen')v+=Math.sin(x*.22)*8+Math.cos(y*.17)*7}
+  v+=8*Math.sin(x/w*3+y/h*2);
+  let i=(y*w+x)*4;for(let k=0;k<3;k++)d[i+k]=Math.max(0,Math.min(255,base[k]+v));d[i+3]=255;
+ }c.putImageData(im,0,0);
+}
+const grid=document.getElementById('grid'),modal=document.getElementById('modal');
+function show(f){
+ draw(document.getElementById('large'),f);
+ for(const [id,val] of Object.entries({kind:f.type+' fibre',name:f.name,desc:f.desc}))document.getElementById(id).textContent=val;
+ const dl=document.getElementById('properties');dl.replaceChildren();
+ for(const key of ['feel','texture','weight','uses']){let dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key[0].toUpperCase()+key.slice(1);dd.textContent=f[key];dl.append(dt,dd)}
+ modal.showModal();
+}
+function render(){
+ let q=document.getElementById('search').value.toLowerCase().trim(),type=document.getElementById('filter').value;
+ let list=fabrics.filter(f=>(!type||f.type===type)&&Object.values(f).join(' ').toLowerCase().includes(q));
+ grid.replaceChildren();document.getElementById('count').textContent=list.length+' fabrics found';
+ for(const f of list){
+  let b=document.createElement('button');b.className='card';
+  let cv=document.createElement('canvas');cv.width=480;cv.height=270;cv.setAttribute('aria-hidden','true');draw(cv,f);
+  let info=document.createElement('div');info.className='info';
+  let tag=document.createElement('span');tag.className='eyebrow';tag.textContent=f.type;
+  let h=document.createElement('h2');h.textContent=f.name;
+  let p=document.createElement('p');p.textContent=f.feel;
+  let t=document.createElement('span');t.className='tag';t.textContent=f.weight;
+  info.append(tag,h,p,t);b.append(cv,info);b.onclick=()=>show(f);grid.append(b);
+ }
+}
+document.getElementById('search').addEventListener('input',render);
+document.getElementById('filter').addEventListener('change',render);
+document.getElementById('close').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});render();
+</script>
+</body>
+</html>
